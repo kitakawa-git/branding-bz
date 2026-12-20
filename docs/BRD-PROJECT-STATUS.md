@@ -5,8 +5,8 @@
 > Cowork: 直接読み書き
 > Claude Projects: ナレッジとしてアップロード（週1回推奨）
 
-**最終更新:** 2026-11-24（その2）
-**更新者:** Claude Code（2026-11-24 その2・**セキュリティ再点検**。10/27 以降の追加（goals・teams の API と RLS・トリガー、brand-score/signup の改修 API）は会社照合・管理者判定・同一会社の強制がそろっており問題なし。**🔴 profiles の anon 公開を廃止**: `profiles_public_card_select`（anon が card_enabled の行＝実質68人全員・16社のメール68件・電話13件を含む全18列を一覧で読めた）を migration `20261124025055_security_drop_anon_profiles_card_select` で削除・本番適用。適用前 anon で68行→適用後0行、`/card/[slug]` は従来どおり表示（lib/public-card.ts が service_role で読む）を確認。低（任意）: 閲覧・フィードバック系4表の anon INSERT（数値の水増しは可能・漏えいなし）、check-domain でドメインから企業名がわかる（仕様）。前回更新者の記録: Claude Code（2026-11-24・**Next.js 16.4.2→16.4.6**（画像最適化の SVG すり抜け・Edge ルートの HttpOnly cookie 露出・use cache のキャッシュ漏れの修正を取り込み）＋ `npm audit fix`（互換範囲のみ・--force なし）で audit 27→3件（`9b476f2`・本番 green）。残り3件は本番に影響なし（brace-expansion は eslint 経由の開発時のみ、exceljs/uuid は修正案が 3.4.0 への降格のため見送り）。React 19.2.3 は据え置き（最新 19.3.1 はマイナー更新）。tsc 0・テスト 27・build green。本番で公開ページ・ログイン画面の 200・表示・コンソールエラーなしを確認（ログイン後の画面はセッション切れのため未確認）。lint は生成物 public/sw.js（gitignore）を除いて 127件。新ルール no-location-assign-relative-destination の警告2件（app/error.tsx・plan-required-toast.ts の意図的な全体再読み込み）は据え置き。前回更新者の記録: Claude Code（2026-11-05 その31・/sync-status）
+**最終更新:** 2026-12-20
+**更新者:** Claude Code（2026-12-20・**ポータルに「夢実現シート」を追加**（9×9 の目標展開シート・`d75365b`・ブランチ `claude/project-thread-l44kqy`・main 未マージ）。⚠️ **テーブル `dream_sheets` は本番未適用**（migration `20261220143000_create_dream_sheets.sql` を用意済み・北川さんの OK 待ち）。前回更新者の記録: Claude Code（2026-11-24 その2・**セキュリティ再点検**。10/27 以降の追加（goals・teams の API と RLS・トリガー、brand-score/signup の改修 API）は会社照合・管理者判定・同一会社の強制がそろっており問題なし。**🔴 profiles の anon 公開を廃止**: `profiles_public_card_select`（anon が card_enabled の行＝実質68人全員・16社のメール68件・電話13件を含む全18列を一覧で読めた）を migration `20261124025055_security_drop_anon_profiles_card_select` で削除・本番適用。適用前 anon で68行→適用後0行、`/card/[slug]` は従来どおり表示（lib/public-card.ts が service_role で読む）を確認。低（任意）: 閲覧・フィードバック系4表の anon INSERT（数値の水増しは可能・漏えいなし）、check-domain でドメインから企業名がわかる（仕様）。前回更新者の記録: Claude Code（2026-11-24・**Next.js 16.4.2→16.4.6**（画像最適化の SVG すり抜け・Edge ルートの HttpOnly cookie 露出・use cache のキャッシュ漏れの修正を取り込み）＋ `npm audit fix`（互換範囲のみ・--force なし）で audit 27→3件（`9b476f2`・本番 green）。残り3件は本番に影響なし（brace-expansion は eslint 経由の開発時のみ、exceljs/uuid は修正案が 3.4.0 への降格のため見送り）。React 19.2.3 は据え置き（最新 19.3.1 はマイナー更新）。tsc 0・テスト 27・build green。本番で公開ページ・ログイン画面の 200・表示・コンソールエラーなしを確認（ログイン後の画面はセッション切れのため未確認）。lint は生成物 public/sw.js（gitignore）を除いて 127件。新ルール no-location-assign-relative-destination の警告2件（app/error.tsx・plan-required-toast.ts の意図的な全体再読み込み）は据え置き。前回更新者の記録: Claude Code（2026-11-05 その31・/sync-status）
 
 **2026-09-23 のサマリ（その2・最新）:** **`element_relations` を自社の管理者・メンバーだけが読める形にした**（`4f92357`・本番 green）。未ログインの経路からの参照は0件（サーバー側はすべて service_role、ブラウザで読むのは superadmin 画面のみ）。⚠️ 外した直後に **anon の SELECT が0件ではなく権限エラーになった**＝`element_relations_superadmin_all` が PUBLIC 向けで、anon が実行権の無い `is_current_user_superadmin()` を評価していた。authenticated に絞って解消。実測: anon 0件／デモ企業の管理者・メンバー 2件／superadmin・service_role 42件。本番 REST に anon キーで問い合わせても `[]`。**棚卸しで `USING (true)` の SELECT が17表**。うち公開経路で使うのは6表、会社単位にすべきが9表。**さらに深刻な書き込み側**＝`companies`（INSERT/DELETE）・`profiles`（INSERT/UPDATE/DELETE）・`news`（INSERT/UPDATE/DELETE）・`value_propositions`（ALL）が、**ログインさえしていれば誰でも全行を書き換え・削除できる**。今回は塞いでいない（指示どおり一覧で止めた）。
 
@@ -163,6 +163,16 @@
 ---
 
 ## 3. 完了済み機能
+
+### 🆕 ポータル「夢実現シート」（2026-12-20・**ブランチ `claude/project-thread-l44kqy` に commit `d75365b`・main 未マージ・DB 未適用**）
+- 社員が自分の夢を中心に置き、8つの柱と64の行動に分けて書くポータル機能（いわゆる 9×9 の目標展開シート）。置き場所は北川さん判断で「ポータルの社員向け機能」（/tools の構築ツールではない）。
+- 画面: `/portal/dream`（一覧）・`/portal/dream/[id]`（①夢 ②8つの柱 ③柱ごとの行動＋達成チェック／「全体を見る」で 9×9、マスを押すとその柱へ）。1秒ごとの自動保存。会社のビジョン・バリューを横に添える。サイドバー「浸透」に「夢実現シート」。
+- AI 提案（`/api/dream/suggest`）: 柱・行動の空欄だけ埋める。全部埋まっているときは上書き確認。会社の philosophy（ビジョン・ミッション・バリュー）をプロンプトに渡すが、個人的な夢には無理に結び付けない指示。
+- PDF（`/api/dream/sheets/[id]/pdf`・A4横1枚）。日本語の折り返しで react-pdf が「-」を入れるため、この PDF の Text にだけ `hyphenationCallback`（1文字ずつ＋空の区切り）を渡している（`Font.registerHyphenationCallback` は全 PDF 共通なので触っていない）。
+- DB: `dream_sheets`（company_id / profile_id / title / why / deadline / pillars jsonb）。RLS 有効・ポリシー0・anon/authenticated revoke（service_role の API 経由のみ）。シートは**本人だけが見られる**。1人20枚まで。
+- 共通ロジック `lib/dream/sheet.ts`（9×9 の配置・正規化・提案の差し込み）＋テスト `lib/dream/sheet.test.ts`。
+- 検証: tsc 0・テスト OK・`next build --webpack` exit 0。画面は仮データ（API をモック）で PC 1280 / スマホ 375 を表示確認（横はみ出し0）。**実 DB・実 AI では未確認**（テーブル未適用のため）。
+- 未決: ①本番への migration 適用 ②プラン（どのプランから使えるか。いまはゲートなし・全メンバーに表示）③管理者がシートを見られるようにするか（いまは本人のみ）④AI 提案の回数制限（いまはなし）⑤名称（「マンダラート」「マンダラチャート」は登録商標の可能性があるため画面では使っていない）
 
 ### 🆕 ログインなしの公開読み取りを廃止（2026-11-05 その31・**本番適用済み・green**）
 
