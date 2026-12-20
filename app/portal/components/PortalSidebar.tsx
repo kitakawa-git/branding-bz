@@ -48,6 +48,7 @@ import {
   Smile,
   Eye,
   GraduationCap,
+  Grid3x3,
   Users,
   ClipboardList,
   Globe,
@@ -72,6 +73,8 @@ const engagementItems: NavItem[] = [
   { href: '/portal/kpi', label: '目標・KPI', icon: Milestone, feature: 'kpi', toggleKey: 'kpi_enabled', roleKey: 'kpi' },
   { href: '/portal/timeline', label: 'タイムライン', icon: MessageSquareHeart, feature: 'timeline', toggleKey: 'timeline_enabled', roleKey: 'timeline' },
   { href: '/portal/learning', label: 'ラーニング', icon: GraduationCap, feature: 'videoLearning', toggleKey: 'learning_enabled', roleKey: 'learning' },
+  // 夢実現シート: いまはプラン・機能トグル・区分の出し分けなし（全メンバーに表示）
+  { href: '/portal/dream', label: '夢実現シート', icon: Grid3x3 },
   { href: '/portal/survey', label: 'サーベイ結果', icon: ClipboardList, feature: 'innerSurvey', toggleKey: 'survey_enabled', roleKey: 'survey' },
   { href: '/portal/market-survey', label: '市場調査', icon: Globe, feature: 'brandScoreIntegrated', toggleKey: 'market_survey_enabled', roleKey: 'market_survey' },
 ]

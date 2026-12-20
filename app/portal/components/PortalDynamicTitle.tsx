@@ -11,6 +11,7 @@ const titleMap: Record<string, string> = {
   '/portal/announcements': 'お知らせ',
   '/portal/kpi': '目標・KPI',
   '/portal/learning': 'ラーニング',
+  '/portal/dream': '夢実現シート',
   '/portal/survey': 'サーベイ結果',
   '/portal/market-survey': '市場調査',
   '/portal/guidelines': 'ブランド方針',

@@ -20,6 +20,7 @@ const breadcrumbMap: Record<string, PortalCrumb> = {
   '/portal/timeline': { section: '浸透', title: 'Good Action投稿' },
   '/portal/kpi': { section: '浸透', title: '目標・KPI' },
   '/portal/learning': { section: '浸透', title: 'ラーニング' },
+  '/portal/dream': { section: '浸透', title: '夢実現シート' },
   '/portal/survey': { section: '浸透', title: 'サーベイ結果' },
   '/portal/market-survey': { section: '浸透', title: '市場調査' },
   // 私たちの「らしさ」セクション（視点ワード｜名詞 の二段表記）
@@ -39,6 +40,9 @@ export function resolvePortalCrumb(pathname: string): PortalCrumb | null {
   //    「お知らせ」の詳細を開いても見出しが「お知らせ」のままになり戻り先も無い
   if (/^\/portal\/announcements\/[^/]+$/.test(pathname)) {
     return { parent: { label: 'お知らせ一覧', href: '/portal/announcements' }, title: '詳細' }
+  }
+  if (/^\/portal\/dream\/[^/]+$/.test(pathname)) {
+    return { parent: { label: '夢実現シート', href: '/portal/dream' }, title: 'シートを編集' }
   }
 
   // 最長プレフィックス一致（サブページ向け）
