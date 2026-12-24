@@ -8,6 +8,7 @@ import { Suspense, useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { sendGAEvent } from '@next/third-parties/google'
+import { pathAfterLogin } from '@/lib/auth/after-login'
 import { supabase } from '@/lib/supabase'
 import { Input } from '@/components/ui/input'
 import { useTurnstile, CAPTCHA_WAIT_MESSAGE } from '@/components/auth/Turnstile'
@@ -19,6 +20,7 @@ const SUBTITLES: Record<string, string> = {
   persona: 'ペルソナビルダーを利用するにはログインが必要です',
   personality: 'ブランドパーソナリティ診断を利用するにはログインが必要です',
   'logo-checker': 'ロゴ規定ツールを利用するにはログインが必要です',
+  'vision-map': 'ログインすると、作ったビジョンマップをPDFで保存できます',
 }
 
 export default function PortalAuthPage() {
@@ -60,11 +62,7 @@ function PortalAuthContent() {
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
-        if (from) {
-          router.replace(`/portal/auth/select?from=${from}`)
-        } else {
-          router.replace('/portal')
-        }
+        router.replace(pathAfterLogin(from))
       } else {
         setCheckingSession(false)
       }
@@ -73,11 +71,7 @@ function PortalAuthContent() {
 
   // ログイン成功後の遷移先
   const redirectAfterAuth = () => {
-    if (from) {
-      router.replace(`/portal/auth/select?from=${from}`)
-    } else {
-      router.replace('/portal')
-    }
+    router.replace(pathAfterLogin(from))
   }
 
   // メール/パスワードログイン
@@ -248,7 +242,8 @@ function PortalAuthContent() {
                 onClick={() => {
                   // GA4: 登録開始（どのツールLP経由かを from で残す）
                   sendGAEvent('event', 'signup_start', { from: from || 'direct' })
-                  router.push('/signup')
+                  // ビジョンマップだけは、登録のあとに作りかけへ戻すので from を引き継ぐ
+                  router.push(from === 'vision-map' ? '/signup?from=vision-map' : '/signup')
                 }}
                 className="font-semibold text-white underline-offset-2 hover:underline bg-transparent border-0 cursor-pointer"
               >

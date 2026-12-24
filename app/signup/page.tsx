@@ -7,10 +7,14 @@
 //   → ドメインチェック → マッチあり → 企業選択画面
 //   → 「参加する」→ Step3（個人情報）→ 参加リクエスト送信
 //   → 「新規作成」→ Step2（企業情報）→ Step3（個人情報）→ 通常登録
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { sendGAEvent } from '@next/third-parties/google'
 import { Input } from '@/components/ui/input'
+import { useTurnstile, CAPTCHA_WAIT_MESSAGE } from '@/components/auth/Turnstile'
+import { pathAfterLogin } from '@/lib/auth/after-login'
+import { supabase } from '@/lib/supabase'
 import { Building2, Plus, Clock } from 'lucide-react'
 
 interface MatchedCompany {
@@ -26,6 +30,18 @@ const SIGNUP_TIMEOUT_MS = 30_000
 const SIGNUP_SLOW_NOTICE_MS = 5_000
 
 export default function SignupPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#08080a]" />}>
+      <SignupContent />
+    </Suspense>
+  )
+}
+
+function SignupContent() {
+  // どこから来たか。ビジョンマップからの登録だけは、審査を待たずに PDF の保存へ戻す（2026-12-24 北川さん決定）
+  const from = useSearchParams().get('from')
+  const fromVisionMap = from === 'vision-map'
+  const loginHref = fromVisionMap ? '/portal/auth?from=vision-map' : '/portal/auth'
   const [step, setStep] = useState(1)
   const [loading, setLoading] = useState(false)
   const [slow, setSlow] = useState(false)
@@ -156,7 +172,7 @@ export default function SignupPage() {
           return
         }
         // GA4: 既存企業への参加登録が完了
-        sendGAEvent('event', 'sign_up', { method: 'join_company' })
+        sendGAEvent('event', 'sign_up', { method: 'join_company', from: from || 'direct' })
         setSuccess(data.message)
         setStep(4)
       } else {
@@ -172,7 +188,7 @@ export default function SignupPage() {
           return
         }
         // GA4: 新規企業の申込完了（承認制のため「申込」時点で計測する）
-        sendGAEvent('event', 'sign_up', { method: 'new_company' })
+        sendGAEvent('event', 'sign_up', { method: 'new_company', from: from || 'direct' })
         // 新規owner登録は superadmin 承認制。自動ログインせず承認待ち画面へ。
         setSuccess(data.message || 'ご登録ありがとうございます。承認されるとログインできるようになります。')
         setStep(4)
@@ -240,6 +256,9 @@ export default function SignupPage() {
             <p className="text-base text-white m-0">
               無料アカウント登録
             </p>
+            {fromVisionMap && step !== 4 && (
+              <p className="mt-2 mb-0 text-sm text-white/60">登録が済むと、ビジョンマップをPDFで保存できます</p>
+            )}
           </div>
 
           {/* ステップインジケーター（承認待ち画面以外で表示） */}
@@ -465,8 +484,11 @@ export default function SignupPage() {
                   {registrationMode === 'join' ? '参加リクエストを送信しました' : '登録を受け付けました'}
                 </h2>
                 <p className="text-sm text-white/60 mb-6">
-                  {success || '企業の管理者が承認するまでお待ちください。承認されるとログインできるようになります。'}
+                  {fromVisionMap
+                    ? `ビジョンマップの PDF は、いますぐ保存できます。${registrationMode === 'join' ? '会社のページは、企業の管理者が承認すると使えるようになります。' : 'ブランド方針への反映などの機能は、ご登録内容の審査が終わると使えるようになります。'}`
+                    : success || '企業の管理者が承認するまでお待ちください。承認されるとログインできるようになります。'}
                 </p>
+                {fromVisionMap ? <BackToVisionMap email={email} password={password} /> : (
                 <Link href="/portal/auth">
                   <button
                     type="button"
@@ -475,6 +497,7 @@ export default function SignupPage() {
                     ログインページへ
                   </button>
                 </Link>
+                )}
               </div>
             )}
           </form>
@@ -482,7 +505,7 @@ export default function SignupPage() {
           {step !== 4 && (
             <p className="text-center text-xs text-white/55 mt-6 mb-0">
               既にアカウントをお持ちの方は{' '}
-              <Link href="/portal/auth" className="text-white font-semibold no-underline hover:underline">
+              <Link href={loginHref} className="text-white font-semibold no-underline hover:underline">
                 ログイン
               </Link>
             </p>
@@ -501,5 +524,51 @@ export default function SignupPage() {
         </div>
       </div>
     </div>
+  )
+}
+
+/** 登録したばかりのメールアドレスとパスワードでログインし、作りかけのビジョンマップへ戻す */
+function BackToVisionMap({ email, password }: { email: string; password: string }) {
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const captcha = useTurnstile()
+  const router = useRouter()
+
+  const handleClick = async () => {
+    if (!captcha.ready) { setError(CAPTCHA_WAIT_MESSAGE); return }
+    setLoading(true)
+    setError('')
+    const { error: authError } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+      options: { captchaToken: captcha.token },
+    })
+    captcha.reset()
+    if (authError) {
+      setLoading(false)
+      setError('ログインできませんでした。もう一度お試しいただくか、ログインページからお進みください。')
+      return
+    }
+    router.replace(pathAfterLogin('vision-map'))
+  }
+
+  return (
+    <>
+      {error && <p role="alert" className="mb-4 text-sm text-red-300">{error}</p>}
+      {captcha.widget}
+      <button
+        type="button"
+        onClick={handleClick}
+        disabled={loading}
+        className="w-full h-12 rounded-full text-base font-semibold text-black bg-white transition-transform hover:scale-[1.02] disabled:opacity-50 disabled:hover:scale-100"
+      >
+        {loading ? '戻っています...' : 'ビジョンマップに戻って保存する'}
+      </button>
+      {error && (
+        <Link href="/portal/auth?from=vision-map" className="mt-3 inline-flex min-h-11 items-center text-sm text-white/70 underline underline-offset-2">
+          ログインページへ
+        </Link>
+      )}
+    </>
   )
 }

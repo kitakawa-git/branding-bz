@@ -30,6 +30,7 @@ export type FeatureKey =
   | 'buildTools'           // 構築ツール（colors/persona/personality/stp）の利用そのもの
   | 'buildToolsUnlimited'  // false の場合は各ツール月3回の上限あり
   | 'pdfExport'
+  | 'visionMapUnbranded'   // ビジョンマップの PDF から隅の「branding.bz」を外す（PDF の保存そのものは全プラン可）
   | 'portalSync'           // 構築ツール → 本体連携
   | 'brandGuidelinesView'
   | 'brandGuidelinesEdit'
@@ -58,6 +59,9 @@ const FEATURE_MATRIX: Record<FeatureKey, Record<Plan, boolean>> = {
   buildTools:          { free: true,  card: true,  standard: true,  premium: true,  enterprise: true  },
   buildToolsUnlimited: { free: false, card: false, standard: true,  premium: true,  enterprise: true  },
   pdfExport:           { free: false, card: false, standard: true,  premium: true,  enterprise: true  },
+  // ビジョンマップの PDF だけは、登録していれば Free でも審査前でも保存できる（2026-12-24 北川さん決定）。
+  // だから pdfExport は見ない。Standard 以上との差は、隅に入る小さな「branding.bz」の有無だけ
+  visionMapUnbranded:  { free: false, card: false, standard: true,  premium: true,  enterprise: true  },
   // 261006_料金プラン改訂案_v1（案B・2026-10-06）で Free に下ろした。
   // 「5名のチームで、ブランドを整えて社内で共有してみる」を Free でひととおり試せるようにする。
   // 回数制限（buildToolsUnlimited=false の月3回）と人数上限（5名）はそのまま。

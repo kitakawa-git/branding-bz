@@ -51,6 +51,7 @@
 | ペルソナビルダーツール | – | Free 以上 | ペルソナビルダー |
 | パーソナリティ診断ツール | – | Free 以上 | パーソナリティ診断 / ブランドパーソナリティ診断 |
 | ロゴ規定ツール | – | Free 以上（ログインのみ。回数制限なし・AIなし） | ロゴ検証ツール / ロゴチェッカー / logo-checker（URL だけで使う） |
+| ビジョンマップ | `visionMapUnbranded`（隅の「branding.bz」を外す） | 作成は登録なし。PDF は無料登録で可（審査前でも可）。回数制限なし・AIなし。Standard 以上は隅の表記なし | ブランドマップ（管理画面のブランド方針のつながり図。別物） / ビジョンマップジェネレーター / vision-map（URL だけで使う） |
 | CIマニュアル出力 | `ciManual` | Standard 以上 | CIマニュアルPDF |
 | ブランド掲示 | `brandGuidelinesEdit` ほか | Free 以上（編集＋閲覧） | ブランドガイドライン / ブランドページ |
 | Good Action投稿 | `timeline` | Standard 以上 | Good Job（旧称） / Good Actionタイムライン（旧称） / タイムライン投稿 |

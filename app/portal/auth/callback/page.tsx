@@ -4,6 +4,7 @@
 // implicit flow のトークン → cookie 化 → getUser() で確定 → 遷移
 import { Suspense, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { pathAfterLogin } from '@/lib/auth/after-login'
 import { supabase } from '@/lib/supabase'
 import { AuthSplash } from '@/components/admin/AuthSplash'
 
@@ -57,11 +58,7 @@ function PortalAuthCallbackContent() {
           return
         }
 
-        if (from) {
-          router.replace(`/portal/auth/select?from=${from}`)
-        } else {
-          router.replace('/portal')
-        }
+        router.replace(pathAfterLogin(from))
       } catch (err) {
         if (!cancelled) {
           console.error('[PortalCallback] エラー:', err)

@@ -18,6 +18,7 @@ const footerLinks = {
     { href: '/tools/colors', label: 'ブランドカラー定義' },
     { href: '/tools/personality', label: 'パーソナリティ診断' },
     { href: '/tools/logo-checker', label: 'ロゴ規定' },
+    { href: '/tools/vision-map', label: 'ビジョンマップ' },
   ],
   company: [
     { href: 'https://include.bz/', label: 'ID INC. について', external: true },

@@ -6,7 +6,7 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
-import { Palette, BarChart3, UserCircle, Fingerprint, Ruler, Building2, ChevronDown, Plus, Clock, CheckCircle2, Trash2, Loader2 } from 'lucide-react'
+import { Palette, BarChart3, UserCircle, Fingerprint, Ruler, Waypoints, Building2, ChevronDown, Plus, Clock, CheckCircle2, Trash2, Loader2 } from 'lucide-react'
 
 interface SessionSummary {
   id: string
@@ -91,6 +91,16 @@ const SERVICES: ServiceCard[] = [
     highlightButtonLabel: '使う',
   },
   {
+    // 作りかけはブラウザに残り、サーバーには保存しないツールなので、こちらも履歴なし
+    id: 'vision-map',
+    Icon: Waypoints,
+    title: 'ビジョンマップ',
+    description: '理念と行動指針を1枚の図にまとめ、掲示や配布に使えるA3のPDFにします',
+    href: '/tools/vision-map/app',
+    buttonLabel: '始める',
+    highlightButtonLabel: '使う',
+  },
+  {
     id: 'platform',
     Icon: Building2,
     // 遷移先はアクセス権で分かれる（あり: /portal のダッシュボード、なし: トップ）。
@@ -110,6 +120,7 @@ const CARD_BG: Record<string, string> = {
   colors: 'conic-gradient(from 200deg at 60% 40%,#f43f5e,#8b5cf6,#22d3ee,#f43f5e)',
   personality: 'radial-gradient(120% 120% at 25% 20%,#10b981 0%,#0f172a 65%)',
   'logo-checker': 'linear-gradient(140deg,#E4007F 0%,#4c1d95 50%,#0f172a 85%)',
+  'vision-map': 'linear-gradient(145deg,#f97316 0%,#be123c 48%,#1e1b4b 90%)',
   platform: 'linear-gradient(135deg, #16181f 0%, #0a0b10 100%)',
 }
 

@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 import { sendGAEvent } from '@next/third-parties/google'
-import { Menu, X, ChevronDown, Target, UserCircle, Palette, Fingerprint, Ruler, type LucideIcon } from 'lucide-react'
+import { Menu, X, ChevronDown, Target, UserCircle, Palette, Fingerprint, Ruler, Waypoints, type LucideIcon } from 'lucide-react'
 import { ctaClass } from '@/components/lp/cta'
 
 /* 新デザイン（/lp 系）の共通ヘッダー。
@@ -26,6 +26,7 @@ const toolItems: { href: string; label: string; icon: LucideIcon }[] = [
   { href: '/tools/colors', label: 'ブランドカラー定義', icon: Palette },
   { href: '/tools/personality', label: 'パーソナリティ診断', icon: Fingerprint },
   { href: '/tools/logo-checker', label: 'ロゴ規定', icon: Ruler },
+  { href: '/tools/vision-map', label: 'ビジョンマップ', icon: Waypoints },
 ]
 
 const linkClass =
