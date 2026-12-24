@@ -45,10 +45,10 @@ for (const plan of ['standard', 'premium', 'enterprise'] as const) {
   assert.equal(v.doneCount, 0)
   assert.equal(v.config.showPlanBadge, true)
   assert.equal(v.config.upsell?.href, '/plan')
-  // 下書き支援はパーソナリティとビジュアルだけ
+  // 下書き支援は、対応する構築ツールがある3つ（方針＝ビジョンマップ）
   assert.deepEqual(
     v.steps.filter((s) => s.assist).map((s) => s.id),
-    ['personality', 'visuals'],
+    ['philosophy', 'personality', 'visuals'],
   )
   // 招待の上限表記は MAX_MEMBERS から引く（直書きしない）
   assert.equal(v.steps.find((s) => s.id === 'invite')?.duration, '5名まで無料')

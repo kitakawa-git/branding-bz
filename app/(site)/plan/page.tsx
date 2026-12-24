@@ -48,6 +48,7 @@ const PLANS = [
       'ペルソナビルダーツール',
       'パーソナリティ診断ツール',
       'ロゴ規定ツール（回数制限なし）',
+      'ビジョンマップ（回数制限なし・PDF出力可）',
       'ブランド情報への反映',
       '― 浸透 ―',
       'ブランド掲示 編集＋閲覧',
@@ -59,7 +60,7 @@ const PLANS = [
     // 未登録の人はログイン画面で行き止まりになる。登録から始められる /signup に送る
     ctaHref: '/signup',
     ctaStyle: 'outline' as const,
-    reference: 'PDF出力・CIマニュアル出力は Standard 以上。メンバーは5名まで。',
+    reference: 'PDF出力（ビジョンマップを除く）・CIマニュアル出力は Standard 以上。メンバーは5名まで。',
     isHighlight: false,
   },
   {

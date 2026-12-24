@@ -1,4 +1,4 @@
-import { Target, UserCircle, Palette, Fingerprint, Ruler, type LucideIcon } from 'lucide-react'
+import { Target, UserCircle, Palette, Fingerprint, Ruler, Waypoints, type LucideIcon } from 'lucide-react'
 
 /* 構築ツール（無料）の共通データソース。
    トップページの「無料ツール」セクションと、/features の「構築」セクションで共有する。 */
@@ -49,5 +49,12 @@ export const tools: Tool[] = [
     icon: Ruler,
     d: 'ロゴの最小サイズを|実寸で測り、|余白と使用シーンまで|検証して、|使用規定に|まとめます。',
     color: 'linear-gradient(140deg,#E4007F 0%,#4c1d95 50%,#0f172a 85%)',
+  },
+  {
+    href: '/tools/vision-map',
+    label: 'ビジョンマップ',
+    icon: Waypoints,
+    d: '理念と|行動指針を|1枚の図に。|登録なしで作れて、|掲示に使える|PDF にできます。',
+    color: 'linear-gradient(145deg,#f97316 0%,#be123c 48%,#1e1b4b 90%)',
   },
 ]

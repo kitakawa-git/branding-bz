@@ -18,6 +18,7 @@ export default function robots(): MetadataRoute.Robots {
           '/tools/persona/app/',
           '/tools/personality/app/',
           '/tools/logo-checker/app/',
+          '/tools/vision-map/app/',
           '/tools/colors/auth/',
           '/tools/stp/auth/',
           '/tools/persona/auth/',

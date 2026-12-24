@@ -5,8 +5,10 @@
 > Cowork: 直接読み書き
 > Claude Projects: ナレッジとしてアップロード（週1回推奨）
 
-**最終更新:** 2026-12-22
-**更新者:** Claude Code（2026-12-22・**会社の管理者がプランや承認状態を自分で変えられた穴をふさいだ**。`companies_update_superadmin_or_own_admin` は列の制限が無く、公開 API を直接呼べば自社の plan / plan_started_at / plan_expires_at / is_demo / approval_status / competitor_flag / email_domain を書き換えられた。migration `20261222063605_security_guard_companies_operator_columns`（BEFORE UPDATE トリガー）を本番適用。本番のデモ企業で、管理者は42501で拒否・goal_period と name は可、superadmin と service_role は全列可を、巻き戻す取引で確認。アプリのコード変更なし。残り: 登録時のメール確認の追加は未着手）／以下は前回の記録：Claude Code（2026-11-24 その2・**セキュリティ再点検**。10/27 以降の追加（goals・teams の API と RLS・トリガー、brand-score/signup の改修 API）は会社照合・管理者判定・同一会社の強制がそろっており問題なし。**🔴 profiles の anon 公開を廃止**: `profiles_public_card_select`（anon が card_enabled の行＝実質68人全員・16社のメール68件・電話13件を含む全18列を一覧で読めた）を migration `20261124025055_security_drop_anon_profiles_card_select` で削除・本番適用。適用前 anon で68行→適用後0行、`/card/[slug]` は従来どおり表示（lib/public-card.ts が service_role で読む）を確認。低（任意）: 閲覧・フィードバック系4表の anon INSERT（数値の水増しは可能・漏えいなし）、check-domain でドメインから企業名がわかる（仕様）。前回更新者の記録: Claude Code（2026-11-24・**Next.js 16.4.2→16.4.6**（画像最適化の SVG すり抜け・Edge ルートの HttpOnly cookie 露出・use cache のキャッシュ漏れの修正を取り込み）＋ `npm audit fix`（互換範囲のみ・--force なし）で audit 27→3件（`9b476f2`・本番 green）。残り3件は本番に影響なし（brace-expansion は eslint 経由の開発時のみ、exceljs/uuid は修正案が 3.4.0 への降格のため見送り）。React 19.2.3 は据え置き（最新 19.3.1 はマイナー更新）。tsc 0・テスト 27・build green。本番で公開ページ・ログイン画面の 200・表示・コンソールエラーなしを確認（ログイン後の画面はセッション切れのため未確認）。lint は生成物 public/sw.js（gitignore）を除いて 127件。新ルール no-location-assign-relative-destination の警告2件（app/error.tsx・plan-required-toast.ts の意図的な全体再読み込み）は据え置き。前回更新者の記録: Claude Code（2026-11-05 その31・/sync-status）
+**最終更新:** 2026-12-24
+**更新者:** Claude Code（2026-12-24・**構築ツール「ビジョンマップ」を追加**。PR 確認待ち・未マージ・DB変更なし。詳細は下の「🆕 構築ツール「ビジョンマップ」を追加」）
+
+**2026-12-22 のサマリ:** （**会社の管理者がプランや承認状態を自分で変えられた穴をふさいだ**。`companies_update_superadmin_or_own_admin` は列の制限が無く、公開 API を直接呼べば自社の plan / plan_started_at / plan_expires_at / is_demo / approval_status / competitor_flag / email_domain を書き換えられた。migration `20261222063605_security_guard_companies_operator_columns`（BEFORE UPDATE トリガー）を本番適用。本番のデモ企業で、管理者は42501で拒否・goal_period と name は可、superadmin と service_role は全列可を、巻き戻す取引で確認。アプリのコード変更なし。残り: 登録時のメール確認の追加は未着手）／以下は前回の記録：Claude Code（2026-11-24 その2・**セキュリティ再点検**。10/27 以降の追加（goals・teams の API と RLS・トリガー、brand-score/signup の改修 API）は会社照合・管理者判定・同一会社の強制がそろっており問題なし。**🔴 profiles の anon 公開を廃止**: `profiles_public_card_select`（anon が card_enabled の行＝実質68人全員・16社のメール68件・電話13件を含む全18列を一覧で読めた）を migration `20261124025055_security_drop_anon_profiles_card_select` で削除・本番適用。適用前 anon で68行→適用後0行、`/card/[slug]` は従来どおり表示（lib/public-card.ts が service_role で読む）を確認。低（任意）: 閲覧・フィードバック系4表の anon INSERT（数値の水増しは可能・漏えいなし）、check-domain でドメインから企業名がわかる（仕様）。前回更新者の記録: Claude Code（2026-11-24・**Next.js 16.4.2→16.4.6**（画像最適化の SVG すり抜け・Edge ルートの HttpOnly cookie 露出・use cache のキャッシュ漏れの修正を取り込み）＋ `npm audit fix`（互換範囲のみ・--force なし）で audit 27→3件（`9b476f2`・本番 green）。残り3件は本番に影響なし（brace-expansion は eslint 経由の開発時のみ、exceljs/uuid は修正案が 3.4.0 への降格のため見送り）。React 19.2.3 は据え置き（最新 19.3.1 はマイナー更新）。tsc 0・テスト 27・build green。本番で公開ページ・ログイン画面の 200・表示・コンソールエラーなしを確認（ログイン後の画面はセッション切れのため未確認）。lint は生成物 public/sw.js（gitignore）を除いて 127件。新ルール no-location-assign-relative-destination の警告2件（app/error.tsx・plan-required-toast.ts の意図的な全体再読み込み）は据え置き。前回更新者の記録: Claude Code（2026-11-05 その31・/sync-status）
 
 **2026-09-23 のサマリ（その2・最新）:** **`element_relations` を自社の管理者・メンバーだけが読める形にした**（`4f92357`・本番 green）。未ログインの経路からの参照は0件（サーバー側はすべて service_role、ブラウザで読むのは superadmin 画面のみ）。⚠️ 外した直後に **anon の SELECT が0件ではなく権限エラーになった**＝`element_relations_superadmin_all` が PUBLIC 向けで、anon が実行権の無い `is_current_user_superadmin()` を評価していた。authenticated に絞って解消。実測: anon 0件／デモ企業の管理者・メンバー 2件／superadmin・service_role 42件。本番 REST に anon キーで問い合わせても `[]`。**棚卸しで `USING (true)` の SELECT が17表**。うち公開経路で使うのは6表、会社単位にすべきが9表。**さらに深刻な書き込み側**＝`companies`（INSERT/DELETE）・`profiles`（INSERT/UPDATE/DELETE）・`news`（INSERT/UPDATE/DELETE）・`value_propositions`（ALL）が、**ログインさえしていれば誰でも全行を書き換え・削除できる**。今回は塞いでいない（指示どおり一覧で止めた）。
 
@@ -164,6 +166,22 @@
 ---
 
 ## 3. 完了済み機能
+
+### 🆕 構築ツール「ビジョンマップ」を追加（2026-12-24・**PR 確認待ち・未マージ**・DB変更なし）
+
+- **何か**: ミッション・ビジョン・バリュー・行動指針を1枚の図（A3 横）に組む、branding.bz への呼び水の無料ツール。`/tools/vision-map`（紹介）・`/tools/vision-map/app`（本体）。言葉を入れる→型を選ぶ→PDFにする、の3手順。AI なし・月次回数に数えない。
+- **北川さんの決定（2026-12-24）**: 作るのは**登録なし**。**PDF は無料登録で、審査前でも渡す**。ブランド方針への反映は審査のあと。
+- **型は3つ**: A 行動からたどる／B 3列で並べる／C 中心へ向かう（C はバリューと行動指針の説明文を載せない）。型を替えても入れた言葉は残る。「未来への道のり」型は後の版。
+- **紙面は1か所で組む**: `lib/vision-map/layout.ts` が描く部品の一覧を出し、画面（SVG）と PDF（react-pdf）は同じ一覧をそのまま描く。改行と「あと○字」は両方で必ず一致する。文字幅は `lib/vision-map/metrics/*.json`（`node scripts/build-vision-map-metrics.mjs` で `public/fonts` から作る。**書体のファイルを替えたら作り直す**）。
+- **文字は縮めない**: 決めた大きさで入らなければ「あと○字削ってください」と出し、PDF は保存できない（API 側でも止める）。
+- **入力は保存しない**: 作りかけは localStorage だけ。ログイン中の下書きには持ち主を付け、別の人・ログアウト中には出さない。ログアウトで消す。
+- **反映**: `/api/tools/vision-map/connect`。項目ごとに選び、書き換えは確認必須（409）。**`philosophy_elements` の行は消さない**（消すと `element_relations` と目標の結びつきが道連れになる。Good Action は行動指針の題名の文字で分類している）。読み込んだときの行 ID → 同じ題名 → 追加 の順に合わせる。題名が変わるときは画面で警告。
+- **Free の PDF** は右下に小さく「branding.bz」。Standard 以上は無し（`visionMapUnbranded`）。既存の `pdfExport`（Standard 以上）とは別扱い。
+- **登録の流れ**: `/signup?from=vision-map` のときだけ、完了画面から登録したばかりのアカウントでログインして作りかけへ戻る。`/portal/auth?from=vision-map` もツール選択を挟まず戻る（`lib/auth/after-login.ts`）。
+- **計測（GA4）**: `vision_map_start` / `_type` / `_pdf_click` / `_signup_click` / `_pdf_download` / `_reflect` / `_contact_click`、`sign_up` に `from` を追加。
+- **確認**: `lib/vision-map/vision-map.test.ts`。偽の Supabase を相手に、未ログインで作成→登録→審査前の PDF 保存→反映 API が 403、Standard の管理者で自動読み込み→PDF（表記なし）→反映→ログアウトで下書きが消える、までを通した。**本物の DB・CAPTCHA あり・Google ログインでの確認はまだ**。
+- **未対応**: 専用の OG 画像（今は og_default.png）／裏面・A4 折り・多言語／「未来への道のり」型。会社のメールアドレスでないと登録できない（既存のルール）ため、フリーメールの人は PDF まで進めない。
+- ⚠️ **見つけた既存の問題（未修正）**: `public/fonts/NotoSansJP-Regular.ttf` と `-Bold.ttf` は中身が同じ可変フォントで、既定の太さが 100（極細）。Noto Serif JP の2つも同じ構成。これを使う既存の PDF（STP・ペルソナ・CIマニュアル等）は、細字で太字が効いていない可能性がある（出力した PDF での確認はまだ）。ビジョンマップは使っていない。
 
 ### 🆕 ログインなしの公開読み取りを廃止（2026-11-05 その31・**本番適用済み・green**）
 

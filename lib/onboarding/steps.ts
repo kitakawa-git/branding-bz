@@ -84,6 +84,7 @@ function freeConfig(plan: Plan): OnboardingConfig {
           'ミッション・ビジョン・行動指針。まだ言葉になっていなくても大丈夫です。',
         ctaLabel: 'ブランド方針を登録する',
         href: '/admin/brand/guidelines',
+        assist: { label: 'ビジョンマップで下書きを作る', href: '/tools/vision-map/app' },
       },
       {
         id: 'personality',
