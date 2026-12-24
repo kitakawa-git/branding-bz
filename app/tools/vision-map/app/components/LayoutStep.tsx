@@ -9,8 +9,10 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { VISION_MAP_FONTS, resolveMapFont, type FontMetrics } from '@/lib/vision-map/fonts'
+import type { Overflow } from '@/lib/vision-map/layout'
 import { logoFromBlob } from '@/lib/vision-map/logo'
 import { isHexColor, type VisionMapData, type VisionMapLayoutId } from '@/lib/vision-map/types'
+import { JourneyFields } from './JourneyFields'
 import { useVisionMapPage } from './useVisionMapPage'
 import { VisionMapSvg } from './VisionMapSvg'
 
@@ -18,9 +20,10 @@ export const LAYOUTS: { id: VisionMapLayoutId; name: string; description: string
   { id: 'A', name: '行動からたどる', description: '毎日の行動から、問いをたどって未来へつなぐ。朝礼や研修で説明しやすい形。' },
   { id: 'B', name: '3列で並べる', description: 'ビジョン・ミッション・行動を横に並べて読む。説明文が多いときに。' },
   { id: 'C', name: '中心へ向かう', description: '真ん中にビジョン、外側に行動。遠くからでも目に入る、掲示向きの形。バリューと行動指針の説明文は載りません。' },
+  { id: 'D', name: '未来への道のり', description: 'いまの行動から、中期ビジョンを通ってビジョンへ続く道。先の見通しを話すときに。行動指針の説明文は載りません。' },
 ]
 
-export function LayoutStep({ map, shown, onChange, metrics, fontFamily, branded, placeholders }: {
+export function LayoutStep({ map, shown, onChange, metrics, fontFamily, branded, placeholders, overflows }: {
   map: VisionMapData
   /** 実際に描く内容（言葉がまだ無いときは見本） */
   shown: VisionMapData
@@ -29,10 +32,11 @@ export function LayoutStep({ map, shown, onChange, metrics, fontFamily, branded,
   fontFamily: string
   branded: boolean
   placeholders: boolean
+  overflows: Overflow[]
 }) {
   return (
     <div className="space-y-6">
-      <div role="radiogroup" aria-label="型" className="grid gap-4 md:grid-cols-3">
+      <div role="radiogroup" aria-label="型" className="mx-auto grid max-w-5xl gap-4 sm:grid-cols-2">
         {LAYOUTS.map((l) => (
           <LayoutCard
             key={l.id} layout={l} selected={map.layout === l.id} onSelect={() => onChange({ layout: l.id })}
@@ -40,6 +44,13 @@ export function LayoutStep({ map, shown, onChange, metrics, fontFamily, branded,
           />
         ))}
       </div>
+
+      {map.layout === 'D' && (
+        <JourneyFields
+          map={map} onChange={onChange} overflows={overflows}
+          className="grid gap-x-8 rounded-xl border bg-[hsl(0_0%_97%)] px-5 pb-5 md:grid-cols-2"
+        />
+      )}
 
       <div className="grid gap-x-8 rounded-xl border bg-[hsl(0_0%_97%)] p-5 md:grid-cols-3">
         <div>

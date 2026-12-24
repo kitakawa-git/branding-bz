@@ -8,7 +8,7 @@ import { layoutVisionMap } from './layout'
 import { parsePastedList } from './parse-list'
 import { applyRegistered } from './prefill'
 import { sampleVisionMap } from './sample'
-import { emptyVisionMap, isBlankVisionMap, missingParts, normalizeVisionMap, type VisionMapLayoutId } from './types'
+import { emptyVisionMap, isBlankVisionMap, missingParts, LAYOUT_IDS, normalizeVisionMap } from './types'
 
 const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`
 const row = (n: number, element_type: string, title: string | null, body: string | null, sort_order = n): ElementRow => ({ id: id(n), element_type, title, body, sort_order })
@@ -42,7 +42,7 @@ async function main() {
   // ── 紙面 ──
   for (const font of VISION_MAP_FONTS) {
     const metrics = await loadFontMetrics(font.id)
-    for (const layout of ['A', 'B', 'C'] as VisionMapLayoutId[]) {
+    for (const layout of LAYOUT_IDS) {
       const page = layoutVisionMap({ ...sampleVisionMap(), layout }, metrics, { branded: true })
       assert.deepEqual(page.overflows, [], `見本は ${font.id} の ${layout} に収まる`)
       assert.deepEqual(page.missingChars, [])
@@ -55,8 +55,19 @@ async function main() {
   const plain = layoutVisionMap(sampleVisionMap(), metrics, { branded: false })
   assert.ok(!plain.ops.some((o) => o.k === 'text' && o.text === 'branding.bz'))
 
+  // 型 D：時期と中期ビジョンは任意。中期ビジョンが空なら、途中の道しるべごと出さない
+  const road = (patch: object) => {
+    const page = layoutVisionMap({ ...sampleVisionMap(), layout: 'D', ...patch }, metrics, { branded: false })
+    return { texts: page.ops.flatMap((o) => (o.k === 'text' ? [o.text] : [])), stops: page.ops.filter((o) => o.k === 'circle').length }
+  }
+  assert.equal(road({}).stops, 3)
+  assert.ok(road({}).texts.includes('2037年'))
+  const direct = road({ midterm: { when: '3年後', text: '' }, visionWhen: '' })
+  assert.equal(direct.stops, 2)
+  assert.ok(!direct.texts.includes('3年後') && !direct.texts.includes('中期ビジョン') && direct.texts.includes('ビジョン'))
+
   // 「あと○字」の分だけ削れば、必ず収まる
-  for (const layout of ['A', 'B', 'C'] as VisionMapLayoutId[]) {
+  for (const layout of LAYOUT_IDS) {
     const long = { ...sampleVisionMap(), layout, mission: { copy: '使うほど好きになる道具を'.repeat(12), body: '' } }
     const hit = layoutVisionMap(long, metrics, { branded: false }).overflows.find((o) => o.field === 'mission.copy')
     assert.ok(hit && hit.over > 0, `${layout}: 長すぎるミッションを見つける`)

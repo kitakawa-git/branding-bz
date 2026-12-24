@@ -1,6 +1,6 @@
 'use client'
 
-// 紹介ページの見本。本体と同じ組み方で、3つの型をその場で切り替えて見せる。
+// 紹介ページの見本。本体と同じ組み方で、4つの型をその場で切り替えて見せる。
 import { useMemo, useState } from 'react'
 import { sampleVisionMap } from '@/lib/vision-map/sample'
 import { DEFAULT_MAP_FONT } from '@/lib/vision-map/fonts'

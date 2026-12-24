@@ -6,7 +6,7 @@
 // 文字は入りきらなくても縮めない。入る分だけ描き、あふれた字数を overflows で返す
 // （ミッションとビジョンのコピーだけは、短いときに一段大きくする。小さいほうの大きさより下げることはない）。
 import type { FontMetrics } from './fonts'
-import { charsOver, wrapDetailed } from './text'
+import { charsOver, measureText, wrapDetailed } from './text'
 import type { VisionMapData, VisionMapItem } from './types'
 
 export const PAGE_W = 1190.55
@@ -624,12 +624,169 @@ function layoutC(p: Page, d: VisionMapData, t: Theme) {
   if (d.midterm.text.trim()) drawMidterm(p, d, { x: right, y: PAGE_H - M - 124, w: cw, h: 110 }, INK, SUB)
 }
 
+// ── 型 D：未来への道のり ─────────────────────────────
+
+type Pt = [number, number]
+
+/** 道の中心線（3次ベジェを2本つなぐ）。左下の「いま」から、右上の「ビジョン」まで */
+const ROAD: [Pt, Pt, Pt, Pt][] = [
+  [[-30, 592], [180, 578], [330, 474], [560, 452]],
+  [[560, 452], [700, 438], [820, 312], [1085, 288]],
+]
+
+/** 道の上の点。t は 0（手前）〜 2（終点）。向きに直角な単位ベクトルも返す */
+function roadAt(t: number): { p: Pt; n: Pt } {
+  const seg = Math.min(ROAD.length - 1, Math.floor(t))
+  const [a, b, c, d] = ROAD[seg]
+  const u = t - seg
+  const v = 1 - u
+  const at = (i: 0 | 1) => v ** 3 * a[i] + 3 * v * v * u * b[i] + 3 * v * u * u * c[i] + u ** 3 * d[i]
+  const slope = (i: 0 | 1) => 3 * v * v * (b[i] - a[i]) + 6 * v * u * (c[i] - b[i]) + 3 * u * u * (d[i] - c[i])
+  const [dx, dy] = [slope(0), slope(1)]
+  const len = Math.hypot(dx, dy)
+  return { p: [at(0), at(1)], n: [-dy / len, dx / len] }
+}
+
+const polygon = (pts: Pt[]) => `M${pts.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join(' L')} Z`
+
+/** 道の一部を帯として切り出す。遠くへ行くほど細くする */
+function ribbon(from: number, to: number, near: number, far: number): string {
+  const steps = Math.max(2, Math.ceil((to - from) * 40))
+  const left: Pt[] = []
+  const right: Pt[] = []
+  for (let i = 0; i <= steps; i++) {
+    const t = from + ((to - from) * i) / steps
+    const { p: [x, y], n } = roadAt(t)
+    const half = (near + ((far - near) * t) / 2) / 2
+    left.push([x + n[0] * half, y + n[1] * half])
+    right.unshift([x - n[0] * half, y - n[1] * half])
+  }
+  return polygon([...left, ...right])
+}
+
+function layoutD(p: Page, d: VisionMapData, t: Theme) {
+  const goal = roadAt(2).p
+  const mid = d.midterm.text.trim() !== '' || !!p.o.placeholders
+
+  // 景色：遠くの丘、手前の丘
+  p.ops.push({ k: 'path', d: `M0 470 C200 400 330 430 520 372 C720 312 860 330 1000 262 C1080 226 1140 224 ${PAGE_W} 206 L${PAGE_W} ${PAGE_H} L0 ${PAGE_H} Z`, fill: mix(t.main, '#ffffff', 0.05) })
+  p.ops.push({ k: 'path', d: `M0 574 C190 556 330 456 560 434 C700 420 830 296 1085 272 C1130 268 1160 264 ${PAGE_W} 256 L${PAGE_W} ${PAGE_H} L0 ${PAGE_H} Z`, fill: t.tint2 })
+
+  // 道と中央の破線
+  p.ops.push({ k: 'path', d: ribbon(0, 2, 40, 9), fill: t.main })
+  for (let n = 0; n < 26; n++) {
+    const from = 0.03 + n * 0.075
+    p.ops.push({ k: 'path', d: ribbon(from, from + 0.036, 3.2, 1), fill: t.onMain })
+  }
+
+  // 道しるべ：看板から道へ細い線を下ろし、丸で留める
+  const post = (at: Pt, bottom: number, r: number, fill: string) => {
+    p.ops.push({ k: 'line', x1: at[0], y1: bottom, x2: at[0], y2: at[1], stroke: t.main, sw: 1.25 })
+    p.ops.push({ k: 'circle', cx: at[0], cy: at[1], r, fill, stroke: '#ffffff', sw: 3 })
+  }
+  /** 看板の1行目。時期を大きく、何の話かを右に小さく。時期が無ければ、何の話かだけを出す */
+  const sign = (box: Box, field: string, label: string, when: string, size: number, color: string) => {
+    const text = when.trim()
+    if (!text && !p.o.placeholders) {
+      p.label(label, box.x, box.y + (box.h - size * 0.8) / 2, size * 0.8, color)
+      return
+    }
+    const w = measureText(label, 13, true, p.m)
+    p.label(label, box.x + box.w, box.y + (box.h - 13) / 2 + 1, 13, color, 'end')
+    p.stack({ ...box, w: box.w - w - 10 }, [{ field, label: `${label}の時期`, text, sizes: [size, size * 0.8], bold: true, color, lead: 1.3, maxLines: 1, placeholder: '○年後' }], 'start', 'middle')
+  }
+
+  drawPlainHeader(p, d)
+
+  // ミッション（歩く理由）
+  const ask = (field: 'value' | 'mission' | 'vision', box: Box, color = t.question) =>
+    p.stack(box, [{ field: `questions.${field}`, label: `「${{ value: 'バリュー', mission: 'ミッション', vision: 'ビジョン' }[field]}」への問い`, text: d.questions[field], sizes: [12.5, 11], bold: true, color, lead: 1.4, maxLines: 1 }], 'start', 'middle')
+  p.label('ミッション', M, 96, 16, INK)
+  ask('mission', { x: M + 96, y: 94, w: 300, h: 20 })
+  p.stack(
+    { x: M, y: 124, w: 396, h: 300 },
+    [
+      { field: 'mission.copy', label: 'ミッションのコピー', text: d.mission.copy, sizes: [40, 34, 28], bold: true, color: INK, heading: true, maxLines: 3, placeholder: 'ミッションのコピー' },
+      { field: 'mission.body', label: 'ミッションの説明', text: d.mission.body, sizes: [13], color: SUB, gap: 10 },
+    ],
+  )
+
+  // いま
+  const now = roadAt(0.32).p
+  const nowBox = { x: M, y: 458, w: 214, h: 42 }
+  post(now, nowBox.y + nowBox.h, 9, t.accent)
+  p.rect(nowBox, '#ffffff', 5, t.main, 1.25)
+  p.label('いま', nowBox.x + 16, nowBox.y + 11, 20, INK)
+  p.label('行動指針・バリュー', nowBox.x + nowBox.w - 16, nowBox.y + 15.5, 13, INK, 'end')
+
+  // 中期ビジョン。空なら、道しるべごと出さない
+  if (mid) {
+    const box = { x: 458, y: 252, w: 220, h: 134 }
+    post(roadAt(1).p, box.y + box.h, 9, t.accent)
+    p.rect(box, '#ffffff', 5, t.main, 1.25)
+    sign({ x: box.x + 16, y: box.y + 10, w: box.w - 32, h: 28 }, 'midterm.when', '中期ビジョン', d.midterm.when, 20, INK)
+    p.stack({ x: box.x + 16, y: box.y + 42, w: box.w - 32, h: box.h - 52 }, [
+      { field: 'midterm.text', label: '中期ビジョン', text: d.midterm.text, sizes: [12.5], color: SUB, placeholder: '途中でどこまで進んでいたいか（任意）' },
+    ])
+  }
+
+  // ビジョン（終点）
+  const goalBox = { x: 706, y: 68, w: PAGE_W - M - 706, h: 184 }
+  post(goal, goalBox.y + goalBox.h, 14, t.accent)
+  p.rect(goalBox, t.main, 6)
+  sign({ x: goalBox.x + 24, y: goalBox.y + 13, w: goalBox.w - 48, h: 32 }, 'visionWhen', 'ビジョン', d.visionWhen, 23, t.onMain)
+  p.stack(
+    { x: goalBox.x + 24, y: goalBox.y + 50, w: goalBox.w - 48, h: goalBox.h - 50 - 12 },
+    [
+      { field: 'vision.copy', label: 'ビジョンのコピー', text: d.vision.copy, sizes: [48, 40, 32, 26, 22], bold: true, color: t.onMain, heading: true, maxLines: 2, placeholder: 'ビジョンのコピー' },
+      { field: 'vision.body', label: 'ビジョンの説明', text: d.vision.body, sizes: [12.5], color: mix(t.onMain, t.main, 0.86), gap: 6 },
+    ],
+    'start', 'middle',
+  )
+
+  // 終点の手前に、ビジョンへの問い
+  ask('vision', { x: goalBox.x + 24, y: goalBox.y + goalBox.h + 7, w: 330, h: 20 })
+
+  // 足もと：バリュー（右）
+  const vx = 812
+  const vals = { x: vx, y: 372, w: PAGE_W - M - vx, h: PAGE_H - M - 372 }
+  p.rect(vals, '#ffffff', 6)
+  p.label('バリュー', vals.x + 20, vals.y + 15, 16, INK)
+  ask('value', { x: vals.x + 98, y: vals.y + 13, w: vals.w - 98 - 16, h: 20 })
+  const formula = formulaOf(d)
+  drawValueRows(p, d, t, { x: vals.x + 20, y: vals.y + 40, w: vals.w - 40, h: vals.h - 40 - 12 - (formula ? FORMULA_H + 10 : 0) })
+  if (formula) drawFormula(p, d, t, { x: vals.x + 20, y: vals.y + vals.h - 16 - FORMULA_H, w: vals.w - 40, h: FORMULA_H })
+
+  // 足もと：行動指針（左）。場所が限られるので題名だけにする
+  const area = { x: M, y: 636, w: vx - M - 14, h: PAGE_H - M - 636 }
+  p.label('行動指針', area.x, area.y - 22, 16, INK)
+  const acts = visible(d.actions, p.o, 5).filter((a) => a.title.trim() || p.o.placeholders)
+  const n = acts.length
+  if (!n) return
+  const cols = n <= 3 ? n : n === 4 ? 2 : n <= 6 ? 3 : 4
+  const rows = Math.ceil(n / cols)
+  const s =
+    rows === 1 ? { title: 22, titleLines: 4 }
+    : cols === 2 ? { title: 20, titleLines: 2 }
+    : cols === 3 ? { title: 17, titleLines: 2 }
+    : rows === 2 ? { title: 15, titleLines: 3 }
+    : { title: 13, titleLines: 2 }
+  const g = 8
+  const cw = (area.w - g * (cols - 1)) / cols
+  const ch = (area.h - g * (rows - 1)) / rows
+  acts.forEach((it, i) => {
+    const box = { x: area.x + (i % cols) * (cw + g), y: area.y + Math.floor(i / cols) * (ch + g), w: cw, h: ch }
+    drawActionCell(p, t, box, { ...it, body: '' }, { ...s, body: 0 }, rows === 3 ? 7 : 11)
+  })
+}
+
 export function layoutVisionMap(d: VisionMapData, m: FontMetrics, o: LayoutOptions): VisionMapPage {
   const p = new Page(m, o)
   const t = themeOf(d)
   p.rect({ x: 0, y: 0, w: PAGE_W, h: PAGE_H }, '#ffffff')
   if (d.layout === 'B') layoutB(p, d, t)
   else if (d.layout === 'C') layoutC(p, d, t)
+  else if (d.layout === 'D') layoutD(p, d, t)
   else layoutA(p, d, t)
   drawFooter(p)
   return { ops: p.ops, overflows: p.overflows, marks: p.marks, missingChars: [...p.missing] }

@@ -8,7 +8,8 @@ export type VisionMapItem = {
   body: string
 }
 
-export type VisionMapLayoutId = 'A' | 'B' | 'C'
+export const LAYOUT_IDS = ['A', 'B', 'C', 'D'] as const
+export type VisionMapLayoutId = (typeof LAYOUT_IDS)[number]
 
 export type VisionMapData = {
   company: string
@@ -22,6 +23,8 @@ export type VisionMapData = {
   formula: { factors: string[]; result: string }
   /** 期限つきの中期ビジョン。text があるときだけ紙面に出る */
   midterm: { when: string; text: string }
+  /** ビジョンの時期（例: 10年後）。型 D の終点にだけ出る */
+  visionWhen: string
   layout: VisionMapLayoutId
   mainColor: string
   accentColor: string
@@ -53,6 +56,7 @@ export function emptyVisionMap(): VisionMapData {
     questions: { ...DEFAULT_QUESTIONS },
     formula: { factors: ['', '', ''], result: '' },
     midterm: { when: '', text: '' },
+    visionWhen: '',
     layout: 'A',
     mainColor: '#17191f',
     accentColor: '#d9432a',
@@ -118,7 +122,8 @@ export function normalizeVisionMap(input: unknown): VisionMapData {
       result: str(formula.result, 100),
     },
     midterm: { when: str(midterm.when, 50), text: str(midterm.text, 500) },
-    layout: r.layout === 'B' || r.layout === 'C' ? r.layout : 'A',
+    visionWhen: str(r.visionWhen, 50),
+    layout: LAYOUT_IDS.find((id) => id === r.layout) ?? 'A',
     mainColor: isHexColor(r.mainColor) ? r.mainColor : base.mainColor,
     accentColor: isHexColor(r.accentColor) ? r.accentColor : base.accentColor,
     font: typeof r.font === 'string' ? str(r.font, 60) : base.font,

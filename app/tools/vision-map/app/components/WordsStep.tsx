@@ -16,6 +16,8 @@ import {
   DEFAULT_QUESTIONS, MAX_ACTIONS, MAX_FACTORS, MAX_VALUES,
   type VisionMapData, type VisionMapItem,
 } from '@/lib/vision-map/types'
+import { JourneyFields } from './JourneyFields'
+import { Over } from './Over'
 
 export type StepProps = {
   map: VisionMapData
@@ -26,20 +28,9 @@ export type StepProps = {
 const INPUT = 'h-11'
 const AREA = 'text-base sm:text-sm'
 
-/** 入力欄のすぐ下に出す「あと○字」。文字は自動で縮めないので、削る量をここで伝える */
-function Over({ overflows, field }: { overflows: Overflow[]; field: string }) {
-  const hit = overflows.find((o) => o.field === field)
-  if (!hit) return null
-  return (
-    <p role="status" className="mt-1 text-sm font-bold text-red-600">
-      紙面に入りきりません。あと{hit.over}字削ってください
-    </p>
-  )
-}
-
 export function WordsStep({ map, onChange, overflows }: StepProps) {
   const [extraOpen, setExtraOpen] = useState(
-    () => map.formula.factors.some((f) => f.trim()) || !!map.midterm.text.trim(),
+    () => map.formula.factors.some((f) => f.trim()) || !!map.midterm.text.trim() || !!map.visionWhen.trim(),
   )
   const extraId = useId()
   const area = (key: 'mission' | 'vision', label: string, copyHint: string, bodyHint: string) => (
@@ -103,7 +94,7 @@ export function WordsStep({ map, onChange, overflows }: StepProps) {
           onClick={() => setExtraOpen((v) => !v)}
           className="flex min-h-11 w-full items-center justify-between gap-2 text-left text-sm font-bold"
         >
-          <span>問い・掛け算・中期ビジョン<span className="font-normal text-muted-foreground">（任意）</span></span>
+          <span>問い・掛け算・中期ビジョンと時期<span className="font-normal text-muted-foreground">（任意）</span></span>
           <ChevronDown size={18} className={`shrink-0 transition-transform ${extraOpen ? 'rotate-180' : ''}`} />
         </button>
         {extraOpen && (
@@ -158,28 +149,7 @@ export function WordsStep({ map, onChange, overflows }: StepProps) {
               <Over overflows={overflows} field="formula.result" />
             </div>
 
-            <FieldHeading className="mb-3">中期ビジョン</FieldHeading>
-            <div className="space-y-2">
-              <Input
-                aria-label="中期ビジョンの時期"
-                value={map.midterm.when}
-                onChange={(e) => onChange({ midterm: { ...map.midterm, when: e.target.value } })}
-                placeholder="いつまでに（例：2030年）"
-                className={INPUT}
-                maxLength={50}
-              />
-              <Over overflows={overflows} field="midterm.when" />
-              <AutoResizeTextarea
-                aria-label="中期ビジョン"
-                value={map.midterm.text}
-                onChange={(e) => onChange({ midterm: { ...map.midterm, text: e.target.value } })}
-                placeholder="どこまで進んでいたいか"
-                className={AREA}
-                rows={2}
-                maxLength={500}
-              />
-              <Over overflows={overflows} field="midterm.text" />
-            </div>
+            <JourneyFields map={map} onChange={onChange} overflows={overflows} />
           </div>
         )}
       </div>

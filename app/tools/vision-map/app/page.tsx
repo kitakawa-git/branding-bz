@@ -194,7 +194,7 @@ function Editor({ userId }: { userId: string | null }) {
       )}
 
       {step === 2 && (
-        <LayoutStep map={map} shown={deferred} onChange={change} metrics={metrics} fontFamily={fontFamily} branded={branded} placeholders={placeholders} />
+        <LayoutStep map={map} shown={deferred} onChange={change} metrics={metrics} fontFamily={fontFamily} branded={branded} placeholders={placeholders} overflows={overflows} />
       )}
 
       {step === 3 && (

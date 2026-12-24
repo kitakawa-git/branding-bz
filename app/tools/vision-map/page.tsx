@@ -23,7 +23,7 @@ const CONCEPT_CARDS = [
 
 const STEPS = [
   { title: '言葉を入れる', description: '決まっているミッション・ビジョン・バリュー・行動指針を貼り付ける' },
-  { title: '型を選ぶ', description: '3つの型を見比べて選び、色・書体・ロゴを合わせる' },
+  { title: '型を選ぶ', description: '4つの型を見比べて選び、色・書体・ロゴを合わせる' },
   { title: 'PDFにする', description: '仕上がりを確かめて、A3の PDF で保存する' },
 ]
 

@@ -28,6 +28,7 @@ export function sampleVisionMap(): VisionMapData {
     ],
     formula: { factors: ['手ざわり', '直しやすさ', '思いやり'], result: '長く愛される道具' },
     midterm: { when: '2030年', text: '修理の受付を全国10か所に広げ、直した道具を年1万点、次の人へ届ける。' },
+    visionWhen: '2037年',
     mainColor: '#1f3b2d',
     accentColor: '#c8571b',
   }
